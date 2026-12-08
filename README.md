@@ -370,6 +370,7 @@ This K3s cluster hosts a complete media server stack with automated content mana
 
 | Application | Purpose | Access URL | Service Type | Docs |
 |-------------|---------|------------|--------------|------|
+| **Home Assistant** | Smart-home hub with Matter Server and Thread border router | `http://192.168.88.83:8123` | Host network | [Home Assistant README](apps/home-assistant/README.md) |
 | **Homarr** | Modern Dashboard & Service Management | `http://192.168.88.126:31880` | NodePort | [Homarr README](apps/homarr/README.md) |
 | **Jellyfin** | Media Server & Streaming | `http://192.168.88.126:8096` | LoadBalancer | [Jellyfin README](apps/jellyfin/README.md) |
 | **Immich** | Self-hosted Photo & Video Management | `http://192.168.88.126:31283` | NodePort | [Immich README](apps/immich/README.md) |

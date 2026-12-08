@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: matter-server
+  namespace: home-assistant
+  labels:
+    app.kubernetes.io/name: matter-server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: matter-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: matter-server
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        kubernetes.io/hostname: node06
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: matter-server
+          image: ghcr.io/matter-js/matterjs-server:1.6.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: STORAGE_PATH
+              value: /data
+            - name: LISTEN_ADDRESS
+              value: 127.0.0.1
+            - name: PRIMARY_INTERFACE
+              value: eth0
+            - name: LOG_LEVEL
+              value: info
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            exec:
+              command: [/usr/local/bin/healthcheck.sh]
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            exec:
+              command: [/usr/local/bin/healthcheck.sh]
+            periodSeconds: 15
+          livenessProbe:
+            exec:
+              command: [/usr/local/bin/healthcheck.sh]
+            periodSeconds: 30
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: matter-server-data
