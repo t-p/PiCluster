@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: home-assistant
+resources:
+  - 01-namespace-storage.yaml
+  - 02-home-assistant.yaml
+  - 03-matter-server.yaml
+  - 04-openthread-border-router.yaml
+configMapGenerator:
+  - name: home-assistant-yaml
+    files:
+      - config/configuration.yaml
+      - config/automations.yaml
+      - config/scripts.yaml
+      - config/scenes.yaml

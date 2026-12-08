@@ -22,19 +22,10 @@ This app runs Home Assistant Container, Matter.js Server, and OTBR on `node06` u
 
 ## Deploy
 
-For a one-off deployment from this checkout:
+The Argo CD Application is already registered. Push changes to `main` and Argo CD will sync them. To render the manifests locally:
 
 ```sh
-kubectl apply -f apps/home-assistant/01-namespace-storage.yaml
-kubectl apply -f apps/home-assistant/02-home-assistant.yaml
-kubectl apply -f apps/home-assistant/03-matter-server.yaml
-kubectl apply -f apps/home-assistant/04-openthread-border-router.yaml
-```
-
-After these files are committed and pushed to `main`, register the GitOps app:
-
-```sh
-kubectl apply -f apps/argocd/home-assistant-application.yaml
+kubectl kustomize apps/home-assistant
 ```
 
 Home Assistant is available at `http://192.168.88.83:8123`.
@@ -47,6 +38,12 @@ Home Assistant is available at `http://192.168.88.83:8123`.
 4. Pair LILJEBAGGE from the Home Assistant Companion app using its Matter QR code. Enable Bluetooth on the phone and sync Thread credentials in the app if prompted.
 
 The host-network pods are pinned to `node06`: this lets Matter use LAN IPv6/mDNS and lets HA reach the loopback-bound Matter and OTBR APIs. The OTBR REST API is unauthenticated and intentionally bound to loopback.
+
+## Code-managed Home Assistant YAML
+
+Edit `config/configuration.yaml`, `config/automations.yaml`, `config/scripts.yaml`, and `config/scenes.yaml` in this directory, then push to `main`. Kustomize generates a content-hashed ConfigMap, so Argo CD rolls out Home Assistant with the new files. The mounted files are read-only; make these edits in Git, not in Home Assistant’s YAML editor.
+
+The `/config` PVC still holds UI-managed state, including `.storage`, `secrets.yaml`, and the recorder database. Those stay on NFS and must not be committed. Use `!secret` references in Git-managed YAML for values kept in the PVC’s `secrets.yaml`.
 
 ## Limitations
 
