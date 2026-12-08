@@ -28,7 +28,7 @@ The Argo CD Application is already registered. Push changes to `main` and Argo C
 kubectl kustomize apps/home-assistant
 ```
 
-Home Assistant is available at `http://192.168.88.83:8123`.
+Home Assistant is available on the LAN at `http://192.168.88.83:8123`. The Cloudflare Tunnel publishes it at `https://ha.pfeiffer.pw` for remote access; the iOS Companion app should use that as its external URL. This hostname is intentionally not Cloudflare Access-gated because the native app needs direct API/WebSocket access. Home Assistant's own account authentication protects it; enable MFA on the account.
 
 ## Configure Home Assistant
 
@@ -38,6 +38,10 @@ Home Assistant is available at `http://192.168.88.83:8123`.
 4. Pair LILJEBAGGE from the Home Assistant Companion app using its Matter QR code. Enable Bluetooth on the phone and sync Thread credentials in the app if prompted.
 
 The host-network pods are pinned to `node06`: this lets Matter use LAN IPv6/mDNS and lets HA reach the loopback-bound Matter and OTBR APIs. The OTBR REST API is unauthenticated and intentionally bound to loopback.
+
+## Reverse proxy
+
+The tunnel reaches Home Assistant through the node's LAN IP. `configuration.yaml` trusts the Pod CIDRs of nodes where the cloudflared Deployment may run, so HA accepts its forwarded client-IP headers. Keep those CIDRs aligned if cloudflared scheduling or node Pod CIDRs change.
 
 ## Code-managed Home Assistant YAML
 
