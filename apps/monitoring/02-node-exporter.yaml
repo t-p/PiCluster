@@ -27,6 +27,10 @@ spec:
         - key: node-role.kubernetes.io/master
           operator: Exists
           effect: NoSchedule
+        - key: dedicated
+          operator: Equal
+          value: nfs
+          effect: NoSchedule
       containers:
         - name: node-exporter
           image: prom/node-exporter:v1.13.1
