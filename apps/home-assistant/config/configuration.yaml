@@ -1,15 +1,6 @@
 # Loads default set of integrations. Do not remove.
 default_config:
 
-http:
-  use_x_forwarded_for: true
-  trusted_proxies:
-    # Cloudflared can schedule on node02, node04, node05, or node06.
-    - 10.42.0.0/24
-    - 10.42.2.0/24
-    - 10.42.6.0/24
-    - 10.42.10.0/24
-
 # Load frontend themes from the themes folder.
 frontend:
   themes: !include_dir_merge_named themes
