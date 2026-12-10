@@ -620,20 +620,6 @@ This K3s cluster hosts a complete media server stack with automated content mana
 - **Access**: `http://192.168.88.126:30055`
 - **More info**: [apps/jellyseerr/README.md](apps/jellyseerr/README.md)
 
-#### ⛓️ Pathfinder - Starknet Full Node
-- **Namespace**: `pathfinder`
-- **Description**: Self-hosted Starknet full node providing a local JSON-RPC endpoint for self-custody operations
-- **Features**:
-  - Full Starknet state sync from Ethereum L1
-  - JSON-RPC API (StarkNet spec) on port 9545
-  - Sierra→CASM contract compilation
-  - Ethereum L1 anchor verification
-- **Storage**: 100Gi NFS (`/mnt/storage/pathfinder/data`) — grows to ~2TB at sync tip
-- **Node**: node02 (CM4)
-- **Access**: Internal ClusterIP only (`pathfinder.pathfinder.svc.cluster.local:9545`)
-- **Notes**: Sync ongoing — ~393k blocks behind tip as of initial deployment. mSATA SSD upgrade on node02 recommended for improved I/O performance.
-- **More info**: [apps/pathfinder/](apps/pathfinder/)
-
 #### 🚀 Argo CD - GitOps Kubernetes Management
 - **Namespace**: `argocd`
 - **Description**: Declarative GitOps continuous delivery tool for Kubernetes. Manages application deployments via Git.
