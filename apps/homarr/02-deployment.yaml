@@ -37,6 +37,8 @@ spec:
           env:
             - name: TZ
               value: "UTC"
+            - name: BASE_URL
+              value: "https://homarr.pfeiffer.pw"
             - name: DB_URL
               value: "/appdata/db.sqlite"
             - name: SECRET_ENCRYPTION_KEY

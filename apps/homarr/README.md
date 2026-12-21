@@ -34,6 +34,7 @@ Homarr is a modern dashboard for your homelab services, providing a clean interf
 
 ### Key Environment Variables
 - `TZ`: Timezone (UTC)
+- `BASE_URL`: Public HTTPS URL (`https://homarr.pfeiffer.pw`)
 - `DB_URL`: SQLite database path (/appdata/db.sqlite)
 - `SECRET_ENCRYPTION_KEY`: Database encryption key (from secret)
 - `NODE_ENV`: production
@@ -59,7 +60,11 @@ You can access Homarr through any cluster node:
 - http://192.168.88.162:31880 (node04)
 - http://192.168.88.126:31880 (node05) - **Primary node**
 
-### WebSocket Connection
+### Remote Access
+
+`https://homarr.pfeiffer.pw` is published through the Cloudflare Tunnel and protected by Cloudflare Access (admin email OTP; 30-day session). Homarr uses its bundled proxy on port `7575`, which also forwards `/websockets`, so the dashboard and its WebSocket share the same hostname. Set `BASE_URL` to the public HTTPS origin.
+
+## WebSocket Connection
 - **WebSocket URL**: ws://192.168.88.126:31881
 - **Purpose**: Real-time dashboard updates and notifications
 - **Note**: WebSocket connects specifically to node05 where the pod runs
