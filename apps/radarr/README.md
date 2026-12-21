@@ -26,7 +26,8 @@ Radarr is a movie collection manager for Usenet and BitTorrent users that automa
    ```
 
 2. **Access Radarr:**
-   - Web interface: `http://192.168.88.162:30878` (or any node IP:30878)
+   - Local web interface: `http://192.168.88.162:30878` (or any node IP:30878)
+   - Remote web interface: `https://radarr.pfeiffer.pw` through Cloudflare Access (admin email OTP, 30-day session)
 
 3. **Complete setup and integration with existing stack**
 
