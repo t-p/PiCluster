@@ -4,13 +4,12 @@ Pi-hole provides network-wide DNS ad blocking and filtering for the entire clust
 
 ## Architecture
 
-Pi-hole runs as a single container deployment with:
+Pi-hole has a primary deployment on `node02` and a secondary deployment on `node04`, each with its own NFS-backed configuration volume. Both use:
 - **Primary upstream**: Internal Unbound recursive resolver (`unbound.dns.svc.cluster.local:5053`)
 - **Fallback upstream**: Router DNS (`192.168.88.1`)
 - **DNSSEC**: Validated by Unbound during recursive resolution
-- **Caching**: Pi-hole and Unbound both cache responses
 
-Normal queries use Unbound. The router is a secondary availability fallback.
+Normal queries use Unbound. The router is a secondary availability fallback. The secondary instance is deployed and available on NodePort `31081`, but Nebula Sync and the separate DNS ServiceLB pools are not active yet; until that cutover, LAN DNS still reaches the existing primary through the current LoadBalancer.
 
 ## Features
 
@@ -18,7 +17,7 @@ Normal queries use Unbound. The router is a secondary availability fallback.
 - Custom blocklists with automatic updates
 - DNS filtering for malicious domains
 - Web interface for management and statistics
-- High availability via LoadBalancer service
+- Primary and secondary Pi-hole instances; DNS failover cutover is pending Nebula Sync setup
 - Comprehensive logging and monitoring
 
 ## Configuration
@@ -44,8 +43,8 @@ The Pi-hole deployment consists of:
 - `pihole-logging-config`: Log rotation and cleanup scripts
 
 ### Services
-- **LoadBalancer**: DNS service (port 53) available on all cluster nodes
-- **NodePort**: Web interface on port 31080
+- **LoadBalancer**: Current DNS service (port 53) is available on all cluster nodes and still targets the primary only. The planned cutover will assign separate ServiceLB pools for primary (`192.168.88.167`) and secondary (`192.168.88.164`, `192.168.88.83`).
+- **NodePort**: Primary web interface on port 31080; secondary web interface on port 31081
 
 ### CronJobs
 - **Gravity Update**: Daily blocklist updates
@@ -82,6 +81,7 @@ kubectl apply -f apps/pihole/06-unbound.yaml
 kubectl apply -f apps/pihole/03-services.yaml
 kubectl apply -f apps/pihole/02-deployment.yaml
 kubectl apply -f apps/pihole/05-cronjob.yaml
+kubectl apply -f apps/pihole/07-secondary.yaml
 ```
 
 ### Step 3: Verify Deployment
@@ -130,8 +130,9 @@ kubectl exec -n dns deployment/pihole -- dig @127.0.0.1 doubleclick.net +short
 ## Maintenance
 
 ```bash
-# Restart Pi-hole
+# Restart primary or secondary Pi-hole
 kubectl rollout restart deployment/pihole -n dns
+kubectl rollout restart deployment/pihole-secondary -n dns
 
 # Update blocklists manually
 kubectl create job --from=cronjob/pihole-gravity-update manual-gravity-update -n dns

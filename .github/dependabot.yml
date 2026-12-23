@@ -197,13 +197,22 @@ updates:
       - "dependencies"
       - "kubernetes"
     ignore:
-      # Keep current patch policy for Pi-hole, Unbound, and BusyBox; Nebula Sync patches should flow.
       - dependency-name: "pihole/pihole"
         update-types: ["version-update:semver-patch"]
       - dependency-name: "crazymax/unbound"
         update-types: ["version-update:semver-patch"]
       - dependency-name: "busybox"
         update-types: ["version-update:semver-patch"]
+
+  - package-ecosystem: "docker"
+    directory: "/apps/nebula-sync"
+    schedule:
+      interval: "daily"
+      time: "03:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "kubernetes"
 
   - package-ecosystem: "docker"
     directory: "/apps/prowlarr"
