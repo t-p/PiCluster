@@ -15,10 +15,7 @@ spec:
       app: pihole
       component: dns-server
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 1
-      maxSurge: 1
+    type: Recreate
   template:
     metadata:
       labels:
@@ -56,6 +53,8 @@ spec:
                   optional: true
             - name: SKIPGRAVITYONBOOT
               value: "false"
+            - name: FTLCONF_webserver_api_app_sudo
+              value: "true"
           envFrom:
             - configMapRef:
                 name: pihole-config

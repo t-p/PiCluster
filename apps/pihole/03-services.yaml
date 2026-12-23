@@ -7,6 +7,7 @@ metadata:
   labels:
     app: pihole
     component: dns-service
+    svccontroller.k3s.cattle.io/lbpool: pihole-primary
 spec:
   type: LoadBalancer
   selector:
@@ -23,6 +24,33 @@ spec:
       targetPort: 53
       protocol: UDP
       nodePort: 31021
+  externalTrafficPolicy: Cluster
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pihole-dns-secondary
+  namespace: dns
+  labels:
+    app: pihole-secondary
+    component: dns-service
+    svccontroller.k3s.cattle.io/lbpool: pihole-secondary
+spec:
+  type: LoadBalancer
+  selector:
+    app: pihole-secondary
+    component: dns-server
+  ports:
+    - name: dns-tcp
+      port: 53
+      targetPort: 53
+      protocol: TCP
+      nodePort: 31022
+    - name: dns-udp
+      port: 53
+      targetPort: 53
+      protocol: UDP
+      nodePort: 31022
   externalTrafficPolicy: Cluster
 ---
 apiVersion: v1

@@ -9,7 +9,7 @@ Pi-hole has a primary deployment on `node02` and a secondary deployment on `node
 - **Fallback upstream**: Router DNS (`192.168.88.1`)
 - **DNSSEC**: Validated by Unbound during recursive resolution
 
-Normal queries use Unbound. The router is a secondary availability fallback. The secondary instance is deployed and available on NodePort `31081`, but Nebula Sync and the separate DNS ServiceLB pools are not active yet; until that cutover, LAN DNS still reaches the existing primary through the current LoadBalancer.
+Normal queries use Unbound. The router is a secondary availability fallback. Nebula Sync copies the primary configuration and Gravity data to the secondary hourly; the primary remains the source of truth.
 
 ## Features
 
@@ -17,7 +17,8 @@ Normal queries use Unbound. The router is a secondary availability fallback. The
 - Custom blocklists with automatic updates
 - DNS filtering for malicious domains
 - Web interface for management and statistics
-- Primary and secondary Pi-hole instances; DNS failover cutover is pending Nebula Sync setup
+- Primary/secondary Pi-hole replicas synchronized by Nebula Sync
+- DNS failover via separate K3s ServiceLB pools
 - Comprehensive logging and monitoring
 
 ## Configuration
@@ -43,17 +44,30 @@ The Pi-hole deployment consists of:
 - `pihole-logging-config`: Log rotation and cleanup scripts
 
 ### Services
-- **LoadBalancer**: Current DNS service (port 53) is available on all cluster nodes and still targets the primary only. The planned cutover will assign separate ServiceLB pools for primary (`192.168.88.167`) and secondary (`192.168.88.164`, `192.168.88.83`).
-- **NodePort**: Primary web interface on port 31080; secondary web interface on port 31081
+- **Primary DNS**: `192.168.88.167:53` (node01)
+- **Secondary DNS**: `192.168.88.164:53` and `192.168.88.83:53` (same replica via nodes node02/node06)
+- **Web UIs**: Primary NodePort 31080; secondary NodePort 31081
+
+The MikroTik DHCP configuration advertises `.167`, `.164`, and `.83`; the latter two route to the secondary. DNS clients may query either server without honoring the listed order.
+
+K3s ServiceLB pool labels were applied to preserve existing LoadBalancer services and pin these DNS endpoints. Reapply them if nodes are replaced; label all nodes before using pool labels so unpooled services remain eligible everywhere:
+
+```sh
+kubectl label nodes node01 node02 node03 node04 node05 node06 svccontroller.k3s.cattle.io/enablelb=true --overwrite
+kubectl label node node01 svccontroller.k3s.cattle.io/lbpool=pihole-primary --overwrite
+kubectl label nodes node02 node06 svccontroller.k3s.cattle.io/lbpool=pihole-secondary --overwrite
+```
 
 ### CronJobs
 - **Gravity Update**: Daily blocklist updates
 - **Log Cleanup**: Regular log maintenance
+- **Nebula Sync**: Initial full sync completed; repeats hourly from primary to secondary
 
 ## Access
 
 - **Web Interface**: `http://192.168.88.167:31080/admin/`
-- **DNS Service**: Available on all cluster node IPs (port 53)
+- **Primary DNS**: `192.168.88.167:53`
+- **Secondary DNS**: `192.168.88.164:53` and `192.168.88.83:53`
 
 ## Network Integration
 
@@ -73,16 +87,15 @@ kubectl create secret generic pihole-secret \
   --namespace=dns
 ```
 
-### Step 2: Deploy Pi-hole
-```bash
-kubectl apply -f apps/pihole/01-namespace-and-storage.yaml
-kubectl apply -f apps/pihole/04-configmaps.yaml
-kubectl apply -f apps/pihole/06-unbound.yaml
-kubectl apply -f apps/pihole/03-services.yaml
-kubectl apply -f apps/pihole/02-deployment.yaml
-kubectl apply -f apps/pihole/05-cronjob.yaml
-kubectl apply -f apps/pihole/07-secondary.yaml
+### Step 2: Deploy through Argo CD
+
+The `pihole` Argo CD Application watches `apps/pihole/`. Push manifest changes to `main` and Argo CD syncs them. For a fresh cluster, register the Application with:
+
+```sh
+kubectl apply -f apps/argocd/pihole-application.yaml
 ```
+
+The Nebula Sync Secret is created separately and is never stored in Git; see [Nebula Sync setup](../nebula-sync/README.md).
 
 ### Step 3: Verify Deployment
 ```bash
