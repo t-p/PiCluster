@@ -40,6 +40,6 @@ Nebula Sync runs `FULL_SYNC=true` and `RUN_GRAVITY=true`. Treat the primary as t
 
 ## DNS ServiceLB cutover
 
-The secondary Pi-hole is deployed, but the existing DNS LoadBalancer still routes all node IPs to the primary. After a successful initial sync, the ServiceLB pools will make `192.168.88.167` the primary endpoint and `192.168.88.164`/`192.168.88.83` secondary endpoints. The router's current DHCP DNS list already contains these addresses.
+The DNS cutover is active. The primary ServiceLB pool exposes Pi-hole at `192.168.88.167`; the secondary pool exposes its synced replica at `192.168.88.164` and `192.168.88.83`. The MikroTik DHCP DNS list already advertises these addresses. K3s node labels keep the primary and secondary DNS pools on separate nodes while leaving other ServiceLB services eligible across the cluster.
 
-Do not switch the pools before Nebula Sync has completed successfully.
+Pools are already enabled and were verified with DNS queries against all three addresses.
