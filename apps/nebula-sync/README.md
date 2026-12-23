@@ -1,41 +1,45 @@
 # Nebula Sync
 
-Nebula Sync copies Pi-hole v6 configuration and Gravity data from the primary Pi-hole to the secondary. It performs an initial full sync at startup and then syncs hourly.
+Nebula Sync copies Pi-hole v6 configuration and Gravity data from the primary Pi-hole to the secondary. It runs hourly as a Kubernetes CronJob. The setup step below runs the initial sync immediately.
 
 ## Credentials and deployment
 
-Create a separate Pi-hole API application password on each instance. The replica has `webserver.api.app_sudo` enabled for Nebula Sync. Do not put either password in Git or paste them into chat.
+Create a separate Pi-hole API app password on each instance under **Settings → Webserver and API**. The secondary has `webserver.api.app_sudo=true` enabled for Nebula Sync. Do not put either password in Git or paste them into chat.
 
-The Pi-hole web services are available inside the cluster as:
+Pi-hole web UIs:
 
-- Primary: `http://pihole-web.dns.svc.cluster.local`
-- Secondary: `http://pihole-web-secondary.dns.svc.cluster.local`
+- Primary: `http://192.168.88.167:31080/admin/`
+- Secondary: `http://192.168.88.164:31081/admin/`
 
-Create the K8s Secret from a host with cluster access. This prompts for both passwords without echoing them and deletes its temporary file afterward:
+If you are away from home, forward those ports through your existing SSH tunnel to local ports 13180 and 13181. Keep the Kubernetes API tunnel on local port 16443 as well.
 
-```sh
+Create the Kubernetes Secret using a temporary mode-600 file, then register the Argo CD Application and start the initial sync:
+
+```bash
 umask 077
 secret_file="$(mktemp)"
-read -rsp 'Primary Pi-hole API app password: ' primary_password; echo
-read -rsp 'Secondary Pi-hole API app password: ' secondary_password; echo
+read -r -s -p 'Primary Pi-hole API app password: ' primary_password; printf '\n'
+read -r -s -p 'Secondary Pi-hole API app password: ' secondary_password; printf '\n'
 printf 'PRIMARY=http://pihole-web.dns.svc.cluster.local|%s\nREPLICAS=http://pihole-web-secondary.dns.svc.cluster.local|%s\n' \
   "$primary_password" "$secondary_password" > "$secret_file"
-kubectl create secret generic nebula-sync-secret -n dns \
-  --from-env-file="$secret_file"
+
+k() { kubectl --server=https://127.0.0.1:16443 --tls-server-name=192.168.88.126 "$@"; }
+k -n dns create secret generic nebula-sync-secret \
+  --from-env-file="$secret_file" --dry-run=client -o yaml | k apply -f -
 rm -f "$secret_file"
 unset primary_password secondary_password
+
+k apply -f apps/argocd/nebula-sync-application.yaml
+initial_job="nebula-sync-initial-$(date +%s)"
+k -n dns create job "$initial_job" --from=cronjob/nebula-sync
+k -n dns wait --for=condition=complete "job/$initial_job" --timeout=20m
+k -n dns logs "job/$initial_job" --tail=50
 ```
 
-Then register the Argo CD Application:
+Nebula Sync runs `FULL_SYNC=true` and `RUN_GRAVITY=true`. Treat the primary as the source of truth; changes made only on the secondary will be overwritten at the next sync.
 
-```sh
-kubectl apply -f apps/argocd/nebula-sync-application.yaml
-```
+## DNS ServiceLB cutover
 
-Do not commit the Secret or share either password.
+The secondary Pi-hole is deployed, but the existing DNS LoadBalancer still routes all node IPs to the primary. After a successful initial sync, the ServiceLB pools will make `192.168.88.167` the primary endpoint and `192.168.88.164`/`192.168.88.83` secondary endpoints. The router's current DHCP DNS list already contains these addresses.
 
-Nebula Sync runs with `FULL_SYNC=true` and `RUN_GRAVITY=true`. Treat the primary as the source of truth; changes made only on the secondary will be overwritten at the next sync.
-
-## DNS ServiceLB pools
-
-The LAN DNS cutover is separate from Nebula Sync. It will use K3s ServiceLB pools so `192.168.88.167` remains the primary endpoint and `192.168.88.164`/`192.168.88.83` are secondary endpoints. Do not enable the pools until Nebula Sync has completed a successful initial sync.
+Do not switch the pools before Nebula Sync has completed successfully.
