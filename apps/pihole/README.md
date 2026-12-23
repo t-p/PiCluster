@@ -92,11 +92,38 @@ kubectl get services -n dns
 
 ## Testing
 
-```bash
-# Test DNS resolution
-kubectl exec -n dns deployment/pihole -- dig @127.0.0.1 google.com +short
+Run these from the Pi-hole pod. First check direct DNS egress to an authoritative root server; this bypasses both Pi-hole and the router fallback:
 
-# Test ad blocking
+```bash
+kubectl exec -n dns deployment/pihole -- dig @198.41.0.4 . NS +short +time=3 +tries=1
+kubectl exec -n dns deployment/pihole -- dig +tcp @198.41.0.4 . NS +short +time=3 +tries=1
+```
+
+Both should return root nameservers. `198.41.0.4` is a root server, so a “recursion requested but not available” warning is normal.
+
+Test Unbound directly, bypassing Pi-hole:
+
+```bash
+kubectl exec -n dns deployment/pihole -- \
+  dig @unbound.dns.svc.cluster.local -p 5053 example.com A +dnssec
+kubectl exec -n dns deployment/pihole -- \
+  dig @unbound.dns.svc.cluster.local -p 5053 dnssec-failed.org A +dnssec
+```
+
+Expect `NOERROR` with the `ad` flag for `example.com`, and `SERVFAIL` for the intentionally invalid DNSSEC domain `dnssec-failed.org`.
+
+Finally test through Pi-hole:
+
+```bash
+kubectl exec -n dns deployment/pihole -- dig @127.0.0.1 example.com A
+kubectl exec -n dns deployment/pihole -- dig @127.0.0.1 dnssec-failed.org A +dnssec
+```
+
+Expect a normal answer and `SERVFAIL`, respectively. For an uncached query, the Pi-hole Query Log should show `unbound.dns.svc.cluster.local#5053` as the upstream. The router at `192.168.88.1` is only a fallback, so successful Pi-hole resolution alone does not prove Unbound is healthy.
+
+Test ad blocking separately:
+
+```bash
 kubectl exec -n dns deployment/pihole -- dig @127.0.0.1 doubleclick.net +short
 ```
 
