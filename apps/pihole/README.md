@@ -28,6 +28,15 @@ Pi-hole uses strict primary/secondary ordering:
 1. **Unbound**: `unbound.dns.svc.cluster.local:5053`, full recursive IPv4 resolver with DNSSEC validation
 2. **Router**: `192.168.88.1`, used when Unbound is unavailable
 
+### Firebog blocklists
+
+Selected two green/ticked lists per category are configured on the primary and synced to the secondary by Nebula Sync:
+
+- Suspicious: [KADhosts](https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt), [WaLLy3K](https://v.firebog.net/hosts/static/w3kbl.txt)
+- Advertising: [AdAway](https://adaway.org/hosts.txt), [AdGuard DNS](https://v.firebog.net/hosts/AdguardDNS.txt)
+- Tracking/telemetry: [EasyPrivacy](https://v.firebog.net/hosts/Easyprivacy.txt), [FadeMind 2o7Net](https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.2o7Net/hosts)
+- Malicious: [DandelionSprout Anti-Malware](https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt), [Phishing Army](https://phishing.army/download/phishing_army_blocklist_extended.txt)
+
 ### Storage
 - **Config**: `/mnt/storage/pihole/` (NFS persistent storage)
 - **Logs**: Managed with automatic rotation and cleanup
