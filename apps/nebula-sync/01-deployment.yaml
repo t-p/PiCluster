@@ -40,6 +40,10 @@ spec:
               value: "true"
             - name: CRON
               value: "0 * * * *"
+            - name: CLIENT_TIMEOUT_SECONDS
+              value: "120"
+            - name: CLIENT_RETRY_DELAY_SECONDS
+              value: "5"
             - name: TZ
               value: Europe/Amsterdam
             - name: API_ENABLED
