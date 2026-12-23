@@ -11,11 +11,28 @@ The Pi-hole web services are available inside the cluster as:
 - Primary: `http://pihole-web.dns.svc.cluster.local`
 - Secondary: `http://pihole-web-secondary.dns.svc.cluster.local`
 
-Keep the SSH tunnel to the Kubernetes API open on `127.0.0.1:16443`, then run the setup wizard. It prompts for both passwords without echoing them, creates the Kubernetes Secret `nebula-sync-secret`, and registers the Argo CD Application. Passwords are held in a temporary mode-600 file that is deleted after the Secret is created; no password is written to Git.
+Create the K8s Secret from a host with cluster access. This prompts for both passwords without echoing them and deletes its temporary file afterward:
 
 ```sh
-bash apps/nebula-sync/setup-secret.sh
+umask 077
+secret_file="$(mktemp)"
+read -rsp 'Primary Pi-hole API app password: ' primary_password; echo
+read -rsp 'Secondary Pi-hole API app password: ' secondary_password; echo
+printf 'PRIMARY=http://pihole-web.dns.svc.cluster.local|%s\nREPLICAS=http://pihole-web-secondary.dns.svc.cluster.local|%s\n' \
+  "$primary_password" "$secondary_password" > "$secret_file"
+kubectl create secret generic nebula-sync-secret -n dns \
+  --from-env-file="$secret_file"
+rm -f "$secret_file"
+unset primary_password secondary_password
 ```
+
+Then register the Argo CD Application:
+
+```sh
+kubectl apply -f apps/argocd/nebula-sync-application.yaml
+```
+
+Do not commit the Secret or share either password.
 
 Nebula Sync runs with `FULL_SYNC=true` and `RUN_GRAVITY=true`. Treat the primary as the source of truth; changes made only on the secondary will be overwritten at the next sync.
 
