@@ -1,4 +1,4 @@
-# PiCluster — Self-hosted Homelab
+# PiCluster — Homelab
 
 PiCluster is a six-node Raspberry Pi homelab running K3s. It hosts services across home automation, media, personal cloud and documents, email, networking, automation, and cluster operations.
 
