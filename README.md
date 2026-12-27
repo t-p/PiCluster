@@ -1,8 +1,8 @@
-# PiCluster
+# PiCluster — Self-hosted Homelab Cluster
 
-PiCluster is a fully automated, self-hosted Kubernetes media server stack designed for Raspberry Pi clusters. Built on a Turing Pi 2.5 carrier board with four Raspberry Pi Compute Module 4 nodes, plus an additional standalone Raspberry Pi 5 as the control plane.
+PiCluster is a six-node Raspberry Pi homelab running K3s. It hosts services across home automation, media, personal cloud and documents, email, networking, automation, and cluster operations—not just media streaming.
 
-This project provides manifests and configuration for running Jellyfin, Jellyseerr, Sonarr, Radarr, Transmission (with VPN), Prowlarr, Pi-hole DNS, Cloudflare Tunnel, and a modern dashboard—all orchestrated by K3s with GitOps via ArgoCD and backed by shared NFS storage. The hybrid architecture uses Compute Module 4s for worker nodes and a Raspberry Pi 5 for the control plane, providing optimal performance and reliability. PiCluster is ideal for homelab enthusiasts, edge computing, and anyone seeking a robust, private alternative to cloud-based media solutions.
+The cluster combines four Raspberry Pi Compute Module 4 workers with two Raspberry Pi 5 nodes (one control plane, one worker). Applications are defined in `apps/` and managed with Argo CD; workloads use shared NFS storage or node-local NVMe as appropriate. Per-service setup and operational details live in each application's README.
 
 ---
 
@@ -10,24 +10,25 @@ This project provides manifests and configuration for running Jellyfin, Jellysee
   <img src="images/pi-cluster-v2.jpeg" alt="Raspberry Pi Cluster" width="600"/>
 </p>
 
-## 📑 Index
+## Contents
 
-- [Hardware Setup](#hardware-setup)
+- [Cluster Topology](#cluster-topology)
+- [Provisioning and Setup](#provisioning-and-setup)
 - [Kubernetes Installation (K3s)](#kubernetes-installation-k3s)
 - [Storage Configuration (NFS)](#storage-configuration-nfs)
-- [Remote Access Setup](#remote-access-setup)
-- [Media Server Applications](#media-server-applications)
-  - [Application Stack Overview](#application-stack-overview)
-  - [Detailed Application Information](#detailed-application-information)
-  - [Storage Architecture](#storage-architecture)
-  - [Network Configuration](#network-configuration)
-  - [Deployment and Management](#deployment-and-management)
-  - [Security Features](#security-features)
-  - [Integration Workflow](#integration-workflow)
+- [Remote Access](#remote-access)
+- [Cluster Services](#cluster-services)
+  - [Service Catalogue](#service-catalogue)
+  - [Selected Service Details](#selected-service-details)
+  - [Shared Storage Architecture](#shared-storage-architecture)
+  - [Network and Remote Access](#network-and-remote-access)
+  - [GitOps and Operations](#gitops-and-operations)
+  - [Security and Access](#security-and-access)
+  - [Media Automation Example](#media-automation-example)
 
 ---
 
-## Hardware Setup
+## Cluster Topology
 
 ### Architecture Overview
 
@@ -60,7 +61,7 @@ This cluster uses a **hybrid architecture** combining two different Raspberry Pi
 | Node 5 | **Pi 5 (Standalone)** | **Control Plane** | 192.168.88.126 | node05 |
 | Node 6 | **Pi 5 (Standalone)** | **Worker** | 192.168.88.83 | node06 |
 
-## Hardware Setup and Configuration
+## Provisioning and Setup
 
 ### Turing Pi 2.5 Setup (Nodes 1-4)
 
@@ -191,10 +192,11 @@ sudo apt install -y curl wget vim htop iptables iptables-persistent
 ### Overview
 This cluster uses K3s, a lightweight Kubernetes distribution optimized for edge computing and IoT devices.
 
-**Technology Stack:**
-- **K3s**: https://docs.k3s.io/
-- **Kube-VIP**: https://kube-vip.io/ (for load balancing)
-- **k3sup**: https://github.com/alexellis/k3sup (optional deployment tool)
+**Platform components:**
+- **K3s**: Kubernetes distribution for the six-node cluster
+- **K3s ServiceLB**: LAN-facing `LoadBalancer` services, with dedicated pools for DNS
+- **Argo CD**: GitOps deployment and reconciliation
+- **NFS and NVMe**: Shared application storage and node-local high-I/O storage
 
 ### Step 1: Initialize the Control Plane Node
 On the control plane node (node05 - Raspberry Pi 5 - 192.168.88.126):
@@ -343,7 +345,7 @@ spec:
 
 The provisioner will automatically create a subdirectory under `/mnt/storage` and bind it to the PVC.
 
-## Remote Access Setup
+## Remote Access
 
 ### Copy Kubernetes Configuration
 To manage the cluster from your local machine, copy the kubeconfig:
@@ -362,37 +364,22 @@ export KUBECONFIG=~/.kube/config-picluster
 kubectl get nodes
 ```
 
-## Media Server Applications
+## Cluster Services
 
-This K3s cluster hosts a complete media server stack with automated content management and VPN-protected downloads. All applications are deployed using Kubernetes manifests located in the `apps/` directory.
+The cluster runs independent services across several homelab domains. Argo CD manages application manifests under `apps/`; use each service README for current access details, prerequisites, and maintenance instructions.
 
-### Application Stack Overview
+### Service Catalogue
 
-| Application | Purpose | Access URL | Service Type | Docs |
-|-------------|---------|------------|--------------|------|
-| **Home Assistant** | Smart-home hub with Matter Server and Thread border router | `http://192.168.88.83:8123` | Host network | [Home Assistant README](apps/home-assistant/README.md) |
-| **Homarr** | Modern Dashboard & Service Management | `http://192.168.88.126:31880` | NodePort | [Homarr README](apps/homarr/README.md) |
-| **Jellyfin** | Media Server & Streaming | `http://192.168.88.126:8096` | LoadBalancer | [Jellyfin README](apps/jellyfin/README.md) |
-| **Immich** | Self-hosted Photo & Video Management | `http://192.168.88.126:31283` | NodePort | [Immich README](apps/immich/README.md) |
-| **Nextcloud** | File Sync & Share Platform | Cloudflare Access / ClusterIP | ClusterIP | [Nextcloud README](apps/nextcloud/README.md) |
-| **Paperless-ngx** | Document Management & OCR | `https://paperless.pfeiffer.pw` | Cloudflare Tunnel | [Paperless README](apps/paperless/README.md) |
-| **IMAP Server** | Self-hosted Email Server with S3 Sync | ClusterIP `10.43.95.132:143` via WARP | ClusterIP | [IMAP Server README](apps/imap-server/README.md) |
-| **Database** | Shared PostgreSQL & Redis Services | Internal Only | ClusterIP | [Database README](apps/database/README.md) |
-| **Transmission** | BitTorrent Client (VPN Protected) | `http://192.168.88.162:9091` | LoadBalancer | [Transmission README](apps/transmission/README.md) |
-| **Sonarr** | TV Series Management | `http://192.168.88.162:8989` | LoadBalancer | [Sonarr README](apps/sonarr/README.md) |
-| **Radarr** | Movie Management | `http://192.168.88.162:7878` | LoadBalancer | [Radarr README](apps/radarr/README.md) |
-| **Prowlarr** | Indexer Manager (Jackett Replacement) | `http://192.168.88.162:30996` | NodePort | [Prowlarr README](apps/prowlarr/README.md) |
-| **Pi-hole** | Network-wide DNS Ad Blocker | `http://192.168.88.167:31080/admin/` | NodePort | [Pi-hole README](apps/pihole/README.md) |
-| **Cloudflare Tunnel** | Secure Remote Access | External via Cloudflare | Tunnel | [Cloudflare Tunnel README](apps/cloudflare-tunnel/README.md) |
-| **Argo CD** | GitOps Kubernetes Management | `http://192.168.88.163:30080` | NodePort | [Argo CD README](apps/argocd/README.md) |
-| **Grafana** | Monitoring Dashboards (PostgreSQL Backend) | `http://192.168.88.126:30300` | NodePort | [Monitoring README](apps/monitoring/README.md) |
-| **Prometheus** | Metrics Collection | `http://192.168.88.126:30900` | NodePort | [Monitoring README](apps/monitoring/README.md) |
-| **n8n** | Workflow Automation & Integration | `http://192.168.88.126:32000` | NodePort | [n8n README](apps/n8n/README.md) |
-| **Jellyseerr** | Media Request Management | `http://192.168.88.126:30055` | NodePort | [Jellyseerr README](apps/jellyseerr/README.md) |
-| **Forgejo** | Self-hosted Git Service | `http://192.168.88.126:30030` | NodePort | [Forgejo README](apps/forgejo/README.md) |
-| **FlareSolverr** | CAPTCHA Proxy for Indexers | Internal ClusterIP `10.43.46.124:8191` | ClusterIP | [FlareSolverr README](apps/flaresolverr/README.md) |
+| Domain | Services |
+|---|---|
+| **Platform and operations** | K3s, [Argo CD](apps/argocd/README.md), [shared PostgreSQL and Redis](apps/database/README.md), [NFS storage](#storage-configuration-nfs), [Prometheus and Grafana](apps/monitoring/README.md), [Forgejo](apps/forgejo/README.md) |
+| **Network and remote access** | [Pi-hole and Unbound](apps/pihole/README.md), [Cloudflare Tunnel](apps/cloudflare-tunnel/README.md), Cloudflare WARP private access |
+| **Home and automation** | [Home Assistant](apps/home-assistant/README.md) with Matter and Thread, [Mealie](apps/mealie/README.md), [n8n](apps/n8n/README.md), [Homarr](apps/homarr/README.md) |
+| **Photos, video, and media** | [Immich](apps/immich/README.md), [Jellyfin](apps/jellyfin/README.md), [Jellyseerr](apps/jellyseerr/README.md), [Sonarr](apps/sonarr/README.md), [Radarr](apps/radarr/README.md), [Prowlarr](apps/prowlarr/README.md), [FlareSolverr](apps/flaresolverr/README.md), [Transmission](apps/transmission/README.md) with WireGuard VPN |
+| **Personal cloud and documents** | [Nextcloud](apps/nextcloud/README.md), [Paperless-ngx](apps/paperless/README.md) |
+| **Email** | [Dovecot IMAP](apps/imap-server/README.md) with scheduled S3 mail sync |
 
-### Detailed Application Information
+### Selected Service Details
 
 
 #### 🎬 Jellyfin - Media Server
@@ -655,9 +642,9 @@ This K3s cluster hosts a complete media server stack with automated content mana
   - Prometheus: `http://192.168.88.126:30900`
 - **More info**: [apps/monitoring/README.md](apps/monitoring/README.md)
 
-### Storage Architecture
+### Shared Storage Architecture
 
-The media server uses NFS-based persistent storage with the following structure:
+Applications use NFS-backed persistent volumes for shared data and node-local NVMe for selected databases, caches, and model data. This tree shows representative media and monitoring paths:
 
 ```
 /mnt/storage/
@@ -679,106 +666,44 @@ The media server uses NFS-based persistent storage with the following structure:
 
 For details on NFS setup, the provisioner, and how to create PVCs, see the [Storage Configuration (NFS)](#storage-configuration-nfs) section.
 
-### Network Configuration
+### Network and Remote Access
 
-- **Load Balancer**: Uses K3s built-in load balancer with VIP spanning all nodes
-- **VPN Protection**: Transmission pod routes all traffic through WireGuard tunnel
-- **NodePort Services**: Direct node access for core services (Homarr, Jellyfin, Dashboard)
-- **Internal Communication**: Apps communicate via Kubernetes service discovery
+- **LAN DNS**: Pi-hole primary and secondary instances forward to Unbound, with router DNS as fallback.
+- **Private remote access**: Enrolled WARP clients reach the advertised Kubernetes Service CIDR; selected non-browser clients use ClusterIP-direct access.
+- **Published hostnames**: Cloudflare Tunnel exposes selected applications; browser access to Nextcloud is gated by Cloudflare Access.
+- **Service exposure**: Applications use ClusterIP, NodePort, or K3s ServiceLB according to their access needs.
+- **VPN egress**: Transmission routes its traffic through WireGuard.
 
-### Deployment and Management
+### GitOps and Operations
 
-#### Deploy All Applications
+Argo CD is the source of truth for deployed applications. Application resources under `apps/argocd/` point to each service's manifests under `apps/`; changes committed to the configured Git branch are reconciled automatically. Follow the [Argo CD README](apps/argocd/README.md) and individual service READMEs for bootstrap steps, prerequisites, and secrets.
 
-**Option 1: Manual Deployment**
+Useful status checks:
+
 ```bash
-# Deploy core infrastructure
-kubectl apply -f apps/shared-storage/
-
-# Deploy database services first (required by other apps)
-kubectl apply -f apps/database/
-
-# Deploy applications (order matters for dependencies)
-kubectl apply -f apps/jellyfin/
-kubectl apply -f apps/immich/
-kubectl apply -f apps/nextcloud/
-kubectl apply -f apps/paperless/
-kubectl apply -f apps/imap-server/
-kubectl apply -f apps/prowlarr/
-kubectl apply -f apps/transmission/
-kubectl apply -f apps/sonarr/
-kubectl apply -f apps/radarr/
-kubectl apply -f apps/homarr/
-kubectl apply -f apps/pihole/
-kubectl apply -f apps/cloudflare-tunnel/
-kubectl apply -f apps/n8n/
-
-# Deploy monitoring and management
-kubectl apply -f apps/monitoring/
-kubectl apply -f apps/argocd/
-```
-
-**Option 2: GitOps with ArgoCD (Recommended)**
-```bash
-# Deploy ArgoCD first
-kubectl apply -f apps/argocd/
-
-# Apply all application manifests to ArgoCD
-kubectl apply -f apps/argocd/*-application.yaml
-
-# ArgoCD will automatically sync and manage all applications
-```
-
-
-
-#### Check Application Status
-```bash
-# View all application pods
-kubectl get pods --all-namespaces | grep -E "(homarr|jellyfin|transmission|sonarr|radarr|prowlarr|pihole|cloudflare)"
-
-# Check ArgoCD applications
+kubectl get nodes
 kubectl get applications -n argocd
-
-# Check persistent volumes
-kubectl get pv
+kubectl get pods -A
+kubectl get pv,pvc -A
 ```
 
-#### Access Logs
-```bash
-# Transmission VPN logs
-kubectl logs -n transmission deployment/transmission-vpn -c gluetun
+### Security and Access
 
-# Application logs
-kubectl logs -n jellyfin deployment/jellyfin
-kubectl logs -n sonarr deployment/sonarr
-kubectl logs -n radarr deployment/radarr
-```
+- Transmission uses WireGuard with a kill switch for download traffic.
+- Cloudflare Tunnel publishes selected hostnames; Cloudflare Access gates browser access to Nextcloud.
+- Enrolled WARP devices use the private Kubernetes Service CIDR route for internal services.
+- Application credentials are stored in Kubernetes Secrets, not committed to Git.
 
-### Security Features
+### Media Automation Example
 
-1. **VPN Protection**: All torrent traffic routed through encrypted WireGuard tunnel
-2. **Network Isolation**: Applications isolated in separate namespaces
-3. **Firewall Rules**: Gluetun enforces strict firewall allowing only VPN traffic
-4. **Private Networking**: Internal service communication over cluster network
-5. **Health Monitoring**: Automatic VPN health checks with connection recovery
+The media pipeline is one workload domain within the cluster:
 
-### Integration Workflow
+1. Add a movie or show in Radarr or Sonarr.
+2. Radarr/Sonarr queries Prowlarr for releases.
+3. Transmission downloads through WireGuard.
+4. Radarr/Sonarr organizes completed downloads.
+5. Jellyfin indexes the updated library for streaming.
 
-The applications work together in an automated content acquisition pipeline:
-
-1. **Content Request**: User adds movie/show to Radarr/Sonarr
-2. **Search**: Radarr/Sonarr queries Prowlarr for available releases
-3. **Download**: Best release sent to Transmission (via VPN) for download
-4. **Processing**: Completed downloads moved and renamed by Radarr/Sonarr
-5. **Library Update**: Jellyfin automatically detects new content
-6. **Streaming**: Content available for streaming through Jellyfin
-
-**Additional Services:**
-- **Pi-hole**: Provides network-wide ad blocking for all cluster traffic
-- **Cloudflare Tunnel**: Enables secure remote access to services
-- **ArgoCD**: Manages application deployments via GitOps
-- **Homarr**: Provides unified dashboard for all services
-
-This setup provides a fully automated, secure, and scalable media server solution running on Kubernetes with modern DevOps practices.
+Other services operate independently; see the catalogue and each service README for their own workflows.
 
 ---
