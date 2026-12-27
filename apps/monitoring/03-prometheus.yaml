@@ -65,6 +65,13 @@ data:
           - targets:
               - mikrotik-exporter.monitoring.svc.cluster.local:9780
 
+      # SMLIGHT SLZB Thread router
+      - job_name: "slzb"
+        scrape_interval: 30s
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["192.168.88.105:80"]
+
       # Kubernetes pods with prometheus.io/scrape annotation
       - job_name: "kubernetes-pods"
         kubernetes_sd_configs:

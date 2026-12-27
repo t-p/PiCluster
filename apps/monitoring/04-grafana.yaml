@@ -144,8 +144,12 @@ spec:
           configMap:
             name: grafana-datasources
         - name: grafana-dashboards
-          configMap:
-            name: mikrotik-dashboard
+          projected:
+            sources:
+              - configMap:
+                  name: mikrotik-dashboard
+              - configMap:
+                  name: slzb-dashboard
         - name: grafana-dashboard-provisioning
           configMap:
             name: grafana-dashboard-provisioning

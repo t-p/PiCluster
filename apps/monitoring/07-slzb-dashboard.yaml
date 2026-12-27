@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: slzb-dashboard
+  namespace: monitoring
+data:
+  slzb-thread-router.json: |
+    {
+      "title": "SLZB Thread Router",
+      "uid": "slzb-thread-router",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": {"from": "now-24h", "to": "now"},
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Scrape status",
+          "description": "1 means Prometheus can scrape the SLZB.",
+          "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+          "targets": [{"expr": "up{job=\"slzb\"}", "refId": "A"}]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Device temperature",
+          "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4},
+          "fieldConfig": {"defaults": {"unit": "celsius"}, "overrides": []},
+          "targets": [{"expr": "smlight_device_temp{job=\"slzb\"}", "refId": "A"}]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Device uptime",
+          "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+          "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+          "targets": [{"expr": "smlight_device_uptime{job=\"slzb\"}", "refId": "A"}]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Free heap",
+          "description": "Value and unit reported by SLZB-OS.",
+          "gridPos": {"x": 12, "y": 0, "w": 4, "h": 4},
+          "targets": [{"expr": "smlight_free_heap{job=\"slzb\"}", "refId": "A"}]
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Radio socket clients",
+          "gridPos": {"x": 16, "y": 0, "w": 4, "h": 4},
+          "targets": [{"expr": "smlight_socket_clients{job=\"slzb\"}", "refId": "A"}]
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "Radio socket uptime",
+          "gridPos": {"x": 20, "y": 0, "w": 4, "h": 4},
+          "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+          "targets": [{"expr": "smlight_socket_uptime{job=\"slzb\"}", "refId": "A"}]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Device temperature trend",
+          "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+          "fieldConfig": {"defaults": {"unit": "celsius"}, "overrides": []},
+          "targets": [{"expr": "smlight_device_temp{job=\"slzb\"}", "refId": "A", "legendFormat": "Temperature"}]
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "Free heap trend",
+          "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+          "targets": [{"expr": "smlight_free_heap{job=\"slzb\"}", "refId": "A", "legendFormat": "Free heap"}]
+        }
+      ]
+    }
